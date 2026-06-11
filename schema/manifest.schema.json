@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mikan/vesper/schema/manifest.schema.json",
+  "title": "Vesper session archive manifest",
+  "description": "manifest.json at the root of a vesper-session-<id>.zip archive.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "session_id", "device", "clock", "session", "streams", "provenance"],
+  "properties": {
+    "contract_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "session_id": { "type": "string", "minLength": 1 },
+    "subject_id": { "type": "string", "default": "self" },
+    "device": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["model"],
+      "properties": {
+        "model": { "type": "string", "description": "e.g. SM-L310. UNVERIFIED until read from the unit." },
+        "model_name": { "type": "string" },
+        "os": { "type": "string" },
+        "sdk": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "version": { "type": "string" }
+          }
+        },
+        "app_version": { "type": "string" }
+      }
+    },
+    "clock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "anchor_mono_ns", "anchor_unix_ms"],
+      "properties": {
+        "source": { "type": "string", "description": "Clock base of t_mono_ns, e.g. elapsedRealtimeNanos." },
+        "anchor_mono_ns": { "type": "integer" },
+        "anchor_unix_ms": { "type": "integer" },
+        "timezone": { "type": "string" }
+      }
+    },
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "started_unix_ms"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["overnight", "spot", "adhoc"] },
+        "started_unix_ms": { "type": "integer" },
+        "ended_unix_ms": { "type": "integer" },
+        "notes": { "type": "string" }
+      }
+    },
+    "streams": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "file", "rows", "sha256"],
+        "properties": {
+          "name": { "type": "string", "enum": ["ppg", "ibi", "acc", "ecg", "skin_temp", "spo2"] },
+          "file": { "type": "string" },
+          "tracker": { "type": "string", "description": "SDK tracker type that produced the stream, e.g. PPG_CONTINUOUS." },
+          "sample_rate_hz": { "type": "number" },
+          "channels": { "type": "array", "items": { "type": "string" } },
+          "rows": { "type": "integer", "minimum": 0 },
+          "sha256": { "type": "string", "description": "Hex sha256 over the UNCOMPRESSED CSV bytes." },
+          "quality_source": { "type": "string" }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["clinical"],
+      "properties": {
+        "clinical": { "type": "boolean", "const": false, "description": "Always false. Wrist reflectance PPG is non-clinical; this rides through to every computed metric." },
+        "capture_app": { "type": "string" },
+        "milestone0_ref": { "type": "string", "description": "Optional reference to the capability report used to validate this capture." }
+      }
+    }
+  }
+}

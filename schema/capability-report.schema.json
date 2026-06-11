@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mikan/vesper/schema/capability-report.schema.json",
+  "title": "Vesper Milestone 0 capability report",
+  "description": "Ground-truth dump of what trackers a specific Watch 7 unit actually exposes, produced by the Wear OS capability probe and parsed host-side by backend/vesper/io/capability.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "generated_unix_ms", "device", "trackers"],
+  "properties": {
+    "contract_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "generated_unix_ms": { "type": "integer" },
+    "device": {
+      "type": "object",
+      "required": ["model"],
+      "additionalProperties": true,
+      "properties": {
+        "model": { "type": "string" },
+        "model_name": { "type": "string" },
+        "os": { "type": "string" },
+        "sdk_version": { "type": "string" }
+      }
+    },
+    "trackers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "available"],
+        "properties": {
+          "type": { "type": "string", "description": "SDK HealthTrackerType name, e.g. PPG_CONTINUOUS, ECG, SPO2, BIA, EDA." },
+          "available": { "type": "boolean" },
+          "sample_rates_hz": { "type": "array", "items": { "type": "number" } },
+          "value_keys": { "type": "array", "items": { "type": "string" }, "description": "Exposed ValueKey names, e.g. PPG_GREEN, PPG_RED, PPG_IR." },
+          "reason": { "type": "string", "description": "Why unavailable, if available=false." }
+        }
+      }
+    },
+    "raw": { "type": "object", "description": "Optional: verbatim SDK capability object for debugging.", "additionalProperties": true }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mikan/vesper/schema/stream-schemas.json",
+  "title": "Vesper stream column layouts",
+  "description": "Canonical column order, dtype, and unit for each CSV signal stream inside a session archive. Both the Python archive reader/writer and the Kotlin companion writer build against this file. Column ORDER is canonical for the on-disk CSV header. The wire envelope (wire-envelope.schema.json) may send a name-keyed subset.",
+  "contract_version": "1.0.0",
+  "enums": {
+    "status": ["GOOD", "LOW_QUALITY", "MOTION", "OFF_WRIST", "UNKNOWN"]
+  },
+  "streams": {
+    "ppg": {
+      "required": true,
+      "description": "Raw photoplethysmography. One row per sample. Green is always present; red/ir present iff streamed. Violet/UV/blue/yellow are intentionally NOT part of this contract (Pillar 2).",
+      "columns": [
+        {"name": "t_mono_ns", "dtype": "int64",   "unit": "ns",         "required": true,  "doc": "Monotonic sample time (elapsedRealtimeNanos base)."},
+        {"name": "ppg_green", "dtype": "int32",   "unit": "adc_counts", "required": true,  "doc": "Primary PPG channel."},
+        {"name": "ppg_red",   "dtype": "int32",   "unit": "adc_counts", "required": false, "doc": "Red channel if available."},
+        {"name": "ppg_ir",    "dtype": "int32",   "unit": "adc_counts", "required": false, "doc": "IR channel if available."},
+        {"name": "quality",   "dtype": "float32", "unit": "ratio_0_1",  "required": false, "doc": "Samsung SDK signal-quality index normalized to [0,1]; higher is better."},
+        {"name": "status",    "dtype": "enum:status", "unit": "",       "required": false, "doc": "Watch-derived status from SDK flags."}
+      ]
+    },
+    "ibi": {
+      "required": false,
+      "description": "Inter-beat intervals produced on-watch by the SDK HR/IBI tracker (not computed by us).",
+      "columns": [
+        {"name": "t_mono_ns", "dtype": "int64",   "unit": "ns", "required": true,  "doc": "Time of the beat that closes the interval."},
+        {"name": "ibi_ms",    "dtype": "float32", "unit": "ms", "required": true,  "doc": "Inter-beat interval."},
+        {"name": "status",    "dtype": "enum:status", "unit": "", "required": false, "doc": "SDK IBI status; non-GOOD are host-rejection candidates."}
+      ]
+    },
+    "acc": {
+      "required": false,
+      "description": "Accelerometer, motion context for host-side artifact rejection only.",
+      "columns": [
+        {"name": "t_mono_ns", "dtype": "int64",   "unit": "ns",   "required": true},
+        {"name": "acc_x",     "dtype": "float32", "unit": "m/s^2", "required": true},
+        {"name": "acc_y",     "dtype": "float32", "unit": "m/s^2", "required": true},
+        {"name": "acc_z",     "dtype": "float32", "unit": "m/s^2", "required": true}
+      ]
+    },
+    "ecg": {
+      "required": false,
+      "description": "ECG, captured only during on-demand spot measurements (never overnight).",
+      "columns": [
+        {"name": "t_mono_ns", "dtype": "int64",   "unit": "ns", "required": true},
+        {"name": "ecg_uv",    "dtype": "float32", "unit": "uV", "required": true},
+        {"name": "lead_off",  "dtype": "int8",    "unit": "bool", "required": false, "doc": "1 if lead-off detected."}
+      ]
+    },
+    "skin_temp": {
+      "required": false,
+      "description": "Skin temperature overlay.",
+      "columns": [
+        {"name": "t_mono_ns", "dtype": "int64",   "unit": "ns", "required": true},
+        {"name": "temp_c",    "dtype": "float32", "unit": "degC", "required": true}
+      ]
+    },
+    "spo2": {
+      "required": false,
+      "description": "SpO2 / perfusion overlay (optional input, not a build target).",
+      "columns": [
+        {"name": "t_mono_ns", "dtype": "int64",   "unit": "ns", "required": true},
+        {"name": "spo2_pct",  "dtype": "float32", "unit": "percent", "required": true},
+        {"name": "perfusion", "dtype": "float32", "unit": "ratio", "required": false}
+      ]
+    }
+  }
+}

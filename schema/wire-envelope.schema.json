@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mikan/vesper/schema/wire-envelope.schema.json",
+  "title": "Vesper watch->companion wire envelope",
+  "description": "One JSON object per NDJSON line streamed from the Wear OS app to the Android companion over the Wearable Data Layer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "type", "session_id", "seq", "payload"],
+  "properties": {
+    "v": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "type": { "type": "string", "enum": ["session_start", "samples", "event", "session_end", "heartbeat"] },
+    "session_id": { "type": "string", "minLength": 1 },
+    "seq": { "type": "integer", "minimum": 0, "description": "Monotonic per session; gaps signal lost frames." },
+    "payload": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "samples" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["stream", "columns", "rows"],
+            "properties": {
+              "stream": { "type": "string", "enum": ["ppg", "ibi", "acc", "ecg", "skin_temp", "spo2"] },
+              "columns": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Subset of the stream's canonical columns (stream-schemas.json), by name. t_mono_ns MUST be included."
+              },
+              "rows": {
+                "type": "array",
+                "items": { "type": "array", "description": "Values positionally aligned to `columns`." }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "session_start" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["device", "clock", "session"],
+            "description": "Mirrors the manifest header fields (manifest.schema.json): device, clock anchor, session.",
+            "properties": {
+              "device": { "type": "object" },
+              "clock": { "type": "object" },
+              "session": { "type": "object" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "session_end" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["counts"],
+            "description": "Final per-stream row counts so the companion can detect loss.",
+            "properties": {
+              "counts": { "type": "object", "additionalProperties": { "type": "integer" } },
+              "ended_unix_ms": { "type": "integer" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "event" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["event"],
+            "properties": {
+              "event": { "type": "string", "description": "e.g. off_wrist, low_battery, tracker_error." },
+              "t_mono_ns": { "type": "integer" },
+              "detail": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

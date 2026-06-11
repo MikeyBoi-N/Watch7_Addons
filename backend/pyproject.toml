@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vesper"
+version = "0.1.0"
+description = "Open overnight-PPG DSP pipeline for the Samsung Galaxy Watch 7 (vascular, autonomic, PTT)."
+readme = "../README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Mika N" }]
+keywords = ["ppg", "hrv", "vascular", "galaxy-watch", "pyppg", "photoplethysmography"]
+
+# Core deps are deliberately small and rock-solid. The HRV + vascular math is implemented
+# in-house on numpy/scipy so the test suite is green WITHOUT pyPPG or any watch. pyPPG is an
+# OPTIONAL richer engine (see [project.optional-dependencies].pyppg and vascular/pyppg_adapter.py).
+dependencies = [
+  "numpy>=1.26,<3",
+  "scipy>=1.11,<2",
+]
+
+[project.optional-dependencies]
+# pyPPG 1.0.73 is the published toolbox (finger-validated — see docs/architecture.md). It is heavy
+# and lags on the newest Python releases, so it is opt-in only.
+pyppg = ["pyPPG==1.0.73"]
+dashboard = ["dash==2.18.2", "plotly==5.24.1", "pandas>=2.1,<3"]
+dev = ["pytest>=8,<10", "jsonschema>=4.20"]
+
+[project.scripts]
+vesper = "vesper.cli.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["vesper*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["error::DeprecationWarning:vesper.*"]
